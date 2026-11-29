@@ -1,4 +1,4 @@
-const PROD_API_BASE_URL = "https://nyxus-backend.onrender.com/api";
+const PROD_API_BASE_URL = "https://api.rohanmane.dev/api";
 
 const BACKEND_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -17,7 +17,7 @@ const API_BASE_URL = BACKEND_BASE;
  * Resilient fetch wrapper:
  * 1. Attempts request against API_BASE_URL (defaults to local 127.0.0.1:8000).
  * 2. If connection fails / NetworkError occurs while running locally, automatically
- *    falls back to production backend (nyxus-backend.onrender.com).
+ *    falls back to production backend (api.rohanmane.dev).
  */
 export async function safeApiFetch(
   endpoint: string,
