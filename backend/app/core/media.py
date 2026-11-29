@@ -81,23 +81,30 @@ def save_uploaded_media(
     content_type: str,
     data: bytes,
 ) -> None:
-    """Persist uploaded bytes to local UPLOAD_DIR and to UploadedMedia in the DB."""
+    """Persist uploaded bytes to local UPLOAD_DIR only (no binary blobs in DB).
+
+    Storing raw binary data in NeonDB quickly exhausts the free-tier 512 MB quota.
+    We keep only metadata (filename, content_type, size) in the DB and serve files
+    from the local filesystem / Render persistent disk.
+    """
     os.makedirs(UPLOAD_DIR, exist_ok=True)
     file_path = os.path.join(UPLOAD_DIR, filename)
     with open(file_path, "wb") as buffer:
         buffer.write(data)
 
+    # Store METADATA only — no binary blob
     existing = db.query(UploadedMedia).filter(UploadedMedia.filename == filename).first()
     if existing:
         setattr(existing, "content_type", content_type or "application/octet-stream")
-        setattr(existing, "data", data)
         setattr(existing, "bytes", len(data))
+        # Clear any existing blob to free quota
+        setattr(existing, "data", b"")
     else:
         db.add(
             UploadedMedia(
                 filename=filename,
                 content_type=content_type or "application/octet-stream",
-                data=data,
+                data=b"",   # no binary blob stored in DB
                 bytes=len(data),
             )
         )
@@ -202,9 +209,10 @@ def delete_unused_images(db: Session, candidate_urls: Iterable[Any]) -> list[str
 
 def sync_media_storage(db: Session) -> None:
     """
-    Synchronize persistent UploadedMedia rows in the DB with local UPLOAD_DIR:
-    1. Restore any DB-stored upload missing from disk (survives git pulls / rebuilds).
-    2. Backfill any upload file on disk that is referenced by Projects/Blogs/About into DB.
+    Synchronize UploadedMedia metadata with local UPLOAD_DIR.
+    NOTE: Binary blob data is intentionally NOT stored in the DB to avoid exhausting
+    NeonDB free-tier quota (512 MB). Only metadata rows are kept in DB.
+    Files are served directly from the local filesystem / Render persistent disk.
     """
     try:
         os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -215,14 +223,21 @@ def sync_media_storage(db: Session) -> None:
             if not fname:
                 continue
             existing_db_names.add(fname)
-            fpath = os.path.join(UPLOAD_DIR, os.path.basename(fname))
-            if not os.path.exists(fpath):
-                raw_bytes = getattr(row, "data", b"")
-                if isinstance(raw_bytes, (bytes, bytearray)) and len(raw_bytes) > 0:
-                    with open(fpath, "wb") as f:
-                        f.write(raw_bytes)
+            # Clear any old binary blobs that may still be stored (frees quota)
+            raw_bytes = getattr(row, "data", b"")
+            if isinstance(raw_bytes, (bytes, bytearray)) and len(raw_bytes) > 0:
+                try:
+                    # Restore file to disk if missing, then clear the blob
+                    fpath = os.path.join(UPLOAD_DIR, os.path.basename(fname))
+                    if not os.path.exists(fpath):
+                        with open(fpath, "wb") as f:
+                            f.write(raw_bytes)
+                    setattr(row, "data", b"")
+                    db.commit()
+                except Exception:
+                    db.rollback()
 
-        # Backfill referenced upload files that only exist on disk (e.g. uploaded prior to DB sync)
+        # Backfill metadata rows for files on disk that don't have a DB record yet
         referenced = _collect_all_referenced_relpaths(db)
         added = 0
         for rel in referenced:
@@ -233,15 +248,14 @@ def sync_media_storage(db: Session) -> None:
                 continue
             fpath = os.path.join(UPLOAD_DIR, fname)
             if os.path.exists(fpath) and os.path.isfile(fpath):
-                with open(fpath, "rb") as f:
-                    raw = f.read()
                 ctype, _ = mimetypes.guess_type(fpath)
+                size = os.path.getsize(fpath)
                 db.add(
                     UploadedMedia(
                         filename=fname,
                         content_type=ctype or "application/octet-stream",
-                        data=raw,
-                        bytes=len(raw),
+                        data=b"",   # no blob — filesystem only
+                        bytes=size,
                     )
                 )
                 added += 1

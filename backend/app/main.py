@@ -18,7 +18,27 @@ async def lifespan(app: FastAPI):
     """Ensure database schema is up-to-date and seed canonical projects on startup."""
     ensure_database_schema(engine)
     seed_database()
+    # Clear any binary blobs from uploaded_media to free NeonDB quota
+    _clear_uploaded_media_blobs()
     yield
+
+
+def _clear_uploaded_media_blobs() -> None:
+    """Remove binary blob data from uploaded_media rows to free NeonDB quota.
+    Files are served from the filesystem; blobs in DB are redundant and costly.
+    """
+    db = SessionLocal()
+    try:
+        from .models.media import UploadedMedia as _UM
+        from sqlalchemy import text as _text
+        # Zero out binary data column for all rows that still have blob data
+        db.execute(_text("UPDATE uploaded_media SET data = '' WHERE octet_length(data) > 0"))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"[startup] blob cleanup skipped: {e}")
+    finally:
+        db.close()
 
 
 app = FastAPI(title="Rohan Mane Portfolio API", version="1.0.0", lifespan=lifespan)
@@ -61,19 +81,9 @@ def _serve_uploaded_file(filename: str, db: Session):
     if os.path.exists(filepath) and os.path.isfile(filepath):
         return FileResponse(filepath, headers=cache_headers)
 
-    # Restore on-demand from NeonDB UploadedMedia if missing on disk
-    row = db.query(media_model.UploadedMedia).filter(
-        media_model.UploadedMedia.filename == safe_name
-    ).first()
-    if row:
-        raw_bytes = getattr(row, "data", b"")
-        if isinstance(raw_bytes, (bytes, bytearray)) and len(raw_bytes) > 0:
-            os.makedirs(UPLOAD_DIR, exist_ok=True)
-            with open(filepath, "wb") as f:
-                f.write(raw_bytes)
-            ctype = str(getattr(row, "content_type", None) or "application/octet-stream")
-            return Response(content=bytes(raw_bytes), media_type=ctype, headers=cache_headers)
-
+    # NOTE: Binary blobs are intentionally NOT stored in NeonDB (saves quota).
+    # If file is missing from disk on Render, it was lost on deploy (ephemeral filesystem).
+    # Admin must re-upload the image via the admin panel.
     raise HTTPException(status_code=404, detail="Image not found")
 
 
