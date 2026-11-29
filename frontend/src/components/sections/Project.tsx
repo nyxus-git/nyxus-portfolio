@@ -179,7 +179,7 @@ export function Project() {
               number="06"
               badge="Generative AI Ecosystem"
               icon={Sparkles}
-              title="Selected Projects"
+              title="Personal Projects"
               subtitle="Full-stack AI companions, autonomous agents, and production ML applications."
               align="left"
               action={
