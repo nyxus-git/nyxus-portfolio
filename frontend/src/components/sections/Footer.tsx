@@ -1,10 +1,25 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowUpRight, Eye, Sparkles } from "lucide-react";
+import { getVisitorSummary, type VisitorSummary } from "@/lib/api";
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const [visitors, setVisitors] = useState<VisitorSummary | null>(null);
+
+  useEffect(() => {
+    getVisitorSummary().then((data) => {
+      if (data) setVisitors(data);
+    });
+    const onUpdated = (e: Event) => {
+      const custom = e as CustomEvent<VisitorSummary>;
+      if (custom.detail) setVisitors(custom.detail);
+    };
+    window.addEventListener("portfolio-visitor-updated", onUpdated);
+    return () => window.removeEventListener("portfolio-visitor-updated", onUpdated);
+  }, []);
 
   const quickLinks = [
     { label: "Flagship", href: "/#best-project" },
@@ -58,6 +73,15 @@ export function Footer() {
 
         <div className="mt-8 pt-6 border-t border-white/[0.04] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-600 font-mono">
           <span>© {year} Rohan Mane. All rights reserved.</span>
+          {visitors && (
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.07] text-gray-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <Eye size={12} className="text-primary" />
+              <span>{visitors.total_views.toLocaleString()} views</span>
+              <span className="text-gray-600">·</span>
+              <span>{visitors.unique_visitors.toLocaleString()} visitors</span>
+            </span>
+          )}
           <span>Obsidian Violet Design System · Built with Next.js</span>
         </div>
       </div>

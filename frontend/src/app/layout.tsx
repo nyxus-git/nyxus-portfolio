@@ -51,6 +51,7 @@ export const metadata: Metadata = {
 import { CustomCursor } from "@/components/ui/CustomCursor";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { PageLoader } from "@/components/ui/PageLoader";
+import { VisitorTracker } from "@/components/analytics/VisitorTracker";
 
 export default function RootLayout({
   children,
@@ -64,6 +65,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <VisitorTracker />
         <PageLoader />
         <CustomCursor />
         <CursorSpotlight />

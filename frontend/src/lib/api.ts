@@ -659,3 +659,68 @@ export async function sendContactMessage(data: ContactFormData): Promise<{ messa
   }
   return res.json();
 }
+
+// ─── Visitor Analytics ────────────────────────────────────────────────────────
+export interface VisitorSummary {
+  total_views: number;
+  unique_visitors: number;
+  today_views: number;
+  today_unique: number;
+}
+
+export interface DailyTrafficPoint {
+  date: string;
+  views: number;
+  unique: number;
+}
+
+export interface TopPageStat {
+  path: string;
+  views: number;
+  unique: number;
+}
+
+export interface AdminAnalytics extends VisitorSummary {
+  last_7_days: DailyTrafficPoint[];
+  top_pages: TopPageStat[];
+}
+
+export async function trackVisitor(
+  path: string,
+  referrer?: string
+): Promise<VisitorSummary | null> {
+  try {
+    const res = await safeApiFetch("/analytics/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, referrer: referrer || undefined }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function getVisitorSummary(): Promise<VisitorSummary | null> {
+  try {
+    const res = await safeApiFetch("/analytics/summary", { cache: "no-store" });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function getAdminAnalytics(): Promise<AdminAnalytics | null> {
+  try {
+    const res = await safeApiFetch("/analytics/admin", {
+      headers: authHeaders(),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}

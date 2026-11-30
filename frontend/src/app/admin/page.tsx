@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard, FolderKanban, Briefcase, Award, BookOpen,
-  Cpu, User, LogOut, Menu, X, ChevronRight, Terminal, Images
+  Cpu, User, LogOut, Menu, X, ChevronRight, Terminal, Images, Eye, Users, TrendingUp
 } from "lucide-react";
 import { ProjectsManager } from "@/components/admin/ProjectsManager";
 import { ExperienceManager } from "@/components/admin/ExperienceManager";
@@ -15,7 +15,8 @@ import { SkillsManager } from "@/components/admin/SkillsManager";
 import { AboutManager } from "@/components/admin/AboutManager";
 import { MediaManager } from "@/components/admin/MediaManager";
 import {
-  getAllProjectsAdmin, getExperiences, getCertifications, getAllBlogs, getSkills, verifyAdminToken
+  getAllProjectsAdmin, getExperiences, getCertifications, getAllBlogs, getSkills, verifyAdminToken,
+  getAdminAnalytics, type AdminAnalytics
 } from "@/lib/api";
 
 type Section = "dashboard" | "projects" | "experience" | "certifications" | "blogs" | "skills" | "about" | "media";
@@ -36,6 +37,7 @@ export default function AdminPage() {
   const [active, setActive] = useState<Section>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [stats, setStats] = useState({ projects: 0, experience: 0, certifications: 0, blogs: 0, skills: 0 });
+  const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("admin_token");
@@ -47,9 +49,10 @@ export default function AdminPage() {
         return;
       }
       Promise.all([
-        getAllProjectsAdmin(), getExperiences(), getCertifications(), getAllBlogs(), getSkills()
-      ]).then(([p, e, c, b, s]) => {
+        getAllProjectsAdmin(), getExperiences(), getCertifications(), getAllBlogs(), getSkills(), getAdminAnalytics()
+      ]).then(([p, e, c, b, s, a]) => {
         setStats({ projects: p.length, experience: e.length, certifications: c.length, blogs: b.length, skills: s.length });
+        if (a) setAnalytics(a);
       }).catch(() => {});
     });
   }, [router]);
@@ -61,7 +64,7 @@ export default function AdminPage() {
 
   const renderContent = () => {
     switch (active) {
-      case "dashboard": return <DashboardOverview stats={stats} onNavigate={setActive} />;
+      case "dashboard": return <DashboardOverview stats={stats} analytics={analytics} onNavigate={setActive} />;
       case "projects": return <ProjectsManager />;
       case "experience": return <ExperienceManager />;
       case "certifications": return <CertificationsManager />;
@@ -179,7 +182,15 @@ export default function AdminPage() {
 }
 
 // ─── Dashboard Overview ───────────────────────────────────────────────────────
-function DashboardOverview({ stats, onNavigate }: { stats: Record<string, number>; onNavigate: (s: Section) => void }) {
+function DashboardOverview({
+  stats,
+  analytics,
+  onNavigate,
+}: {
+  stats: Record<string, number>;
+  analytics: AdminAnalytics | null;
+  onNavigate: (s: Section) => void;
+}) {
   const cards = [
     { key: "projects", label: "Projects", count: stats.projects, icon: FolderKanban, color: "violet", section: "projects" as Section },
     { key: "experience", label: "Experience", count: stats.experience, icon: Briefcase, color: "pink", section: "experience" as Section },
@@ -196,12 +207,99 @@ function DashboardOverview({ stats, onNavigate }: { stats: Record<string, number
     fuchsia: "bg-fuchsia-500/20 border-fuchsia-500/30 text-fuchsia-400",
   };
 
+  const maxDailyViews = Math.max(
+    1,
+    ...(analytics?.last_7_days?.map((d) => d.views) || [1])
+  );
+
   return (
     <div>
       <div className="mb-8">
         <h2 className="text-2xl font-black text-white mb-1">Welcome back!</h2>
-        <p className="text-gray-500 text-sm">Manage your portfolio content from here.</p>
+        <p className="text-gray-500 text-sm">Manage your portfolio content and monitor visitor traffic.</p>
       </div>
+
+      {/* Visitor Analytics Summary */}
+      {analytics && (
+        <div className="mb-8 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="glass-card rounded-2xl p-5 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                <Eye className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-black text-white">{analytics.total_views.toLocaleString()}</p>
+                <p className="text-gray-500 text-xs">Total Page Views</p>
+              </div>
+            </div>
+            <div className="glass-card rounded-2xl p-5 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-black text-white">{analytics.unique_visitors.toLocaleString()}</p>
+                <p className="text-gray-500 text-xs">Unique Visitors</p>
+              </div>
+            </div>
+            <div className="glass-card rounded-2xl p-5 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-primary/15 border border-primary/30 text-primary flex items-center justify-center">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-black text-white">
+                  {analytics.today_views.toLocaleString()}
+                  <span className="text-xs font-mono text-gray-400 font-normal ml-2">
+                    ({analytics.today_unique} unique)
+                  </span>
+                </p>
+                <p className="text-gray-500 text-xs">Today&apos;s Traffic (UTC)</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="glass-card rounded-2xl p-5">
+              <h3 className="font-bold text-white mb-4 text-xs uppercase tracking-wider">Last 7 Days Traffic</h3>
+              <div className="flex items-end gap-2 h-32">
+                {analytics.last_7_days.map((day) => {
+                  const pct = Math.max(6, Math.round((day.views / maxDailyViews) * 100));
+                  return (
+                    <div key={day.date} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                      <span className="text-[10px] font-mono text-gray-400">{day.views}</span>
+                      <div className="w-full bg-white/[0.04] rounded-t-lg h-20 flex items-end overflow-hidden">
+                        <div
+                          className="w-full bg-gradient-to-t from-primary to-accent rounded-t-lg transition-all duration-500"
+                          style={{ height: `${pct}%` }}
+                          title={`${day.date}: ${day.views} views (${day.unique} unique)`}
+                        />
+                      </div>
+                      <span className="text-[10px] font-mono text-gray-500">{day.date.slice(5)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="glass-card rounded-2xl p-5">
+              <h3 className="font-bold text-white mb-4 text-xs uppercase tracking-wider">Top Visited Pages</h3>
+              {analytics.top_pages.length === 0 ? (
+                <p className="text-xs text-gray-500 font-mono">No page views recorded yet.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {analytics.top_pages.map((page) => (
+                    <div key={page.path} className="flex items-center justify-between text-xs border-b border-white/[0.04] pb-2 last:border-0 last:pb-0">
+                      <span className="font-mono text-gray-300 truncate max-w-[65%]">{page.path}</span>
+                      <span className="font-mono text-gray-400">
+                        <strong className="text-white">{page.views}</strong> views · {page.unique} unique
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
         {cards.map((card, i) => (

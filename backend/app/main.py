@@ -4,8 +4,8 @@ from contextlib import asynccontextmanager
 from .core.database import Base, engine, SessionLocal
 from .core.seed_data import ensure_database_schema, sync_canonical_projects, sync_canonical_experiences
 from .core.media import PUBLIC_IMAGES_DIR, UPLOAD_DIR, sync_media_storage
-from .models import project, experience, certification, blog, skill as skill_model, media as media_model
-from .api.routes import auth, projects, experience as exp_routes, certifications, blogs, profile, demo, upload
+from .models import project, experience, certification, blog, skill as skill_model, media as media_model, visitor as visitor_model
+from .api.routes import auth, projects, experience as exp_routes, certifications, blogs, profile, demo, upload, analytics
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -61,6 +61,7 @@ app.include_router(blogs.router, prefix="/api/blogs", tags=["blogs"])
 app.include_router(profile.router, prefix="/api", tags=["profile"])
 app.include_router(demo.router, prefix="/api/demo", tags=["demo"])
 app.include_router(upload.router, prefix="/api/upload", tags=["upload"])
+app.include_router(analytics.router, prefix="/api/analytics", tags=["analytics"])
 
 # Persistent DB-backed fallback serving for uploaded images + static mounts
 import os
