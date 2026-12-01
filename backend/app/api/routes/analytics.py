@@ -149,3 +149,4 @@ def get_admin_analytics(
         "last_7_days": last_7_days,
         "top_pages": top_pages,
     }
+

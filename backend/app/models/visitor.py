@@ -15,3 +15,4 @@ class VisitorLog(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
     )
+
