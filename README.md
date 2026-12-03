@@ -8,6 +8,7 @@ A modern, glassmorphic portfolio website built with Next.js, Tailwind CSS, and F
 -   **Backend**: Python (FastAPI) - *For contact form functionality*
 -   **Design**: Glassmorphism, Animated Gradients, Lucide Icons
 
+
 ## 🛠️ Setup & Installation
 
 ### Prerequisites
