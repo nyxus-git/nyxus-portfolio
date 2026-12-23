@@ -34,7 +34,7 @@ export function present(data: SiteData): SiteData {
   return {
     ...clean(data),
     projects: data.projects.filter((p) => p.is_visible !== 0).map(presentProject),
-    blogs: clean(data.blogs),
+    blogs: data.blogs,
     certifications: clean(data.certifications).filter((c) => !SEEDED_CERTIFICATES.has(c.credential_id ?? "")),
   };
 }

@@ -5,7 +5,7 @@ from ...core.database import get_db
 from ...core.deps import get_current_admin
 from ...core.media import delete_unused_images
 from ...models.blog import Blog
-from ...schemas.blog import BlogCreate, BlogUpdate, BlogOut
+from ...schemas.blog import BlogBase, BlogCreate, BlogUpdate, BlogOut
 
 router = APIRouter()
 
@@ -28,16 +28,28 @@ def get_blog(slug: str, db: Session = Depends(get_db)):
     return blog
 
 
+def _normalize_blog_payload(blog: BlogBase) -> dict:
+    data = blog.model_dump()
+    data["title"] = data["title"].strip()
+    data["slug"] = data["slug"].strip().lower()
+    data["author"] = (data.get("author") or "Rohan Mane").strip()
+    data["featured_image"] = (data.get("featured_image") or "").strip() or None
+    data["excerpt"] = (data.get("excerpt") or "").strip() or None
+    data["tags"] = (data.get("tags") or "").strip() or None
+    return data
+
+
 @router.post("/", response_model=BlogOut)
 def create_blog(
     blog: BlogCreate,
     db: Session = Depends(get_db),
     _: str = Depends(get_current_admin)
 ):
-    existing = db.query(Blog).filter(Blog.slug == blog.slug).first()
+    data = _normalize_blog_payload(blog)
+    existing = db.query(Blog).filter(Blog.slug == data["slug"]).first()
     if existing:
         raise HTTPException(status_code=400, detail="Slug already exists")
-    db_blog = Blog(**blog.model_dump())
+    db_blog = Blog(**data)
     db.add(db_blog)
     db.commit()
     db.refresh(db_blog)
@@ -54,8 +66,16 @@ def update_blog(
     db_blog = db.query(Blog).filter(Blog.id == blog_id).first()
     if not db_blog:
         raise HTTPException(status_code=404, detail="Blog not found")
+    data = _normalize_blog_payload(blog)
+    slug_conflict = (
+        db.query(Blog)
+        .filter(Blog.slug == data["slug"], Blog.id != blog_id)
+        .first()
+    )
+    if slug_conflict:
+        raise HTTPException(status_code=400, detail="Slug already exists")
     old_image = getattr(db_blog, "featured_image", None)
-    for key, value in blog.model_dump().items():
+    for key, value in data.items():
         setattr(db_blog, key, value)
     db.commit()
     db.refresh(db_blog)

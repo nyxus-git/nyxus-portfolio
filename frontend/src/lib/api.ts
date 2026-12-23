@@ -12,6 +12,7 @@ const BACKEND_BASE =
     : PROD_API_BASE_URL);
 
 const API_BASE_URL = BACKEND_BASE;
+const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
 /**
  * Resilient fetch wrapper:
@@ -79,14 +80,19 @@ export function getImageUrl(
       return "/profile.jpeg";
     }
     if (["yz3mvks64tidtjsxmiki.png", "bujxvn5q3le3umo6ysju.png", "zq3jxhewh181z4btqzug.png"].includes(filename)) {
-      return `/images/uploads/${filename}`;
+      return `${BACKEND_ORIGIN}/images/uploads/${filename}`;
     }
     return url;
   }
 
-  // Legacy compat: old /uploads/... path mapped to /images/uploads/...
+  // Legacy compat: old /uploads/... path mapped to backend /images/uploads/...
   if (url.startsWith("/uploads/")) {
-    return url.replace("/uploads/", "/images/uploads/");
+    return `${BACKEND_ORIGIN}${url.replace("/uploads/", "/images/uploads/")}`;
+  }
+
+  // Admin-uploaded files live on the backend disk (Bluehost), not on Vercel static CDN
+  if (url.startsWith("/images/uploads/")) {
+    return `${BACKEND_ORIGIN}${url}`;
   }
 
   // Local static file (/images/...) or any other URL — return as-is
@@ -446,7 +452,7 @@ export async function getAllBlogs(): Promise<BlogPost[]> {
 
 export async function getBlogBySlug(slug: string): Promise<BlogPost | null> {
   try {
-    const res = await safeApiFetch(`/blogs/${slug}`, { cache: "no-store" });
+    const res = await safeApiFetch(`/blogs/${encodeURIComponent(slug)}`, { cache: "no-store" });
     if (!res.ok) return null;
     return await res.json();
   } catch (err) {

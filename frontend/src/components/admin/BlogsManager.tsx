@@ -86,18 +86,42 @@ export function BlogsManager() {
   }
 
   async function handleSave() {
+    const cleanTitle = form.title.trim();
+    const cleanSlug = toSlug(form.slug.trim() || cleanTitle);
+    if (!cleanTitle) {
+      alert("Please enter a blog title.");
+      return;
+    }
+    if (!cleanSlug) {
+      alert("Please enter a valid URL slug.");
+      return;
+    }
+    if (!form.date) {
+      alert("Please select a publish date.");
+      return;
+    }
+    const payload: Omit<BlogPost, "id"> = {
+      ...form,
+      title: cleanTitle,
+      slug: cleanSlug,
+      featured_image: form.featured_image?.trim() || null,
+      excerpt: form.excerpt?.trim() || null,
+      tags: form.tags?.trim() || null,
+      author: form.author?.trim() || "Rohan Mane",
+    };
+
     setSaving(true);
     try {
       if (editItem) {
-        await updateBlog(editItem.id, form);
+        await updateBlog(editItem.id, payload);
       } else {
-        await createBlog(form);
+        await createBlog(payload);
       }
       setTempUploads([]);
       setModalOpen(false);
       load();
     } catch (e) {
-      alert("Error: " + e);
+      alert("Error: " + (e instanceof Error ? e.message : String(e)));
     } finally {
       setSaving(false);
     }
@@ -184,6 +208,16 @@ export function BlogsManager() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                {item.published === 1 && (
+                  <a
+                    href={`/blog/${item.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono text-gray-300 transition-all"
+                  >
+                    View ↗
+                  </a>
+                )}
                 <button
                   onClick={() => openEdit(item)}
                   className="p-2 rounded-lg bg-white/5 hover:bg-primary/20 hover:text-primary text-gray-400 transition-all"
