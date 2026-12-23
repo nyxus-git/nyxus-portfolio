@@ -1,23 +1,15 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
-import { AnimatedBackground } from "@/components/ui/AnimatedBackground";
-import { CursorSpotlight } from "@/components/ui/CursorSpotlight";
+import { VisitorTracker } from "@/components/analytics/VisitorTracker";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const sans = IBM_Plex_Sans({ variable: "--plex-sans", subsets: ["latin"], weight: ["400", "600"] });
+const mono = IBM_Plex_Mono({ variable: "--plex-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: "Rohan Mane | AI Engineer & ML Researcher",
+  title: "Rohan Mane | AI Engineer",
   description:
-    "Portfolio of Rohan Mane — AI Engineer, ML Researcher, and Full Stack Developer. Building intelligent systems with Python, PyTorch, TensorFlow, and modern web technologies.",
+    "Portfolio of Rohan Mane, AI Engineer, ML Researcher, and Full Stack Developer. Python backends, LLM features and local models.",
   keywords: [
     "AI Engineer",
     "Machine Learning",
@@ -34,46 +26,26 @@ export const metadata: Metadata = {
   creator: "Rohan Mane",
   openGraph: {
     title: "Rohan Mane | AI Engineer",
-    description: "Building intelligent systems and contributing to impactful open source AI projects.",
+    description: "Python backends, LLM features and local models.",
     type: "website",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
     title: "Rohan Mane | AI Engineer",
-    description: "Building intelligent systems and contributing to impactful open source AI projects.",
+    description: "Python backends, LLM features and local models.",
     creator: "@NyxusXplore",
   },
   robots: { index: true, follow: true },
 };
 
-
-import { CustomCursor } from "@/components/ui/CustomCursor";
-import { ScrollProgress } from "@/components/ui/ScrollProgress";
-import { PageLoader } from "@/components/ui/PageLoader";
-import { VisitorTracker } from "@/components/analytics/VisitorTracker";
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
-      <head>
-      </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+      <body>
         <VisitorTracker />
-        <PageLoader />
-        <CustomCursor />
-        <CursorSpotlight />
-        <ScrollProgress />
-        <AnimatedBackground />
         {children}
       </body>
     </html>
   );
 }
-
