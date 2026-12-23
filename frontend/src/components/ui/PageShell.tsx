@@ -26,7 +26,7 @@ export function PageShell({ back, children }: { back: [string, string]; children
   return (
     <>
       <Navbar />
-      <main className="wrap py-8">
+      <main className="wrap pt-24 pb-12">
         <div className="flex flex-wrap justify-between gap-2 border-b pb-4">
           <Link href={back[1]} className="btn">{back[0]}</Link>
           <Share />
