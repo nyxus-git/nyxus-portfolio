@@ -42,9 +42,6 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-[#04040a] flex items-center justify-center px-4 relative overflow-hidden">
       {/* Background */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.12),transparent_65%)]" />
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-pulse" />
 
       <motion.div
         initial={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -53,7 +50,7 @@ export default function AdminLoginPage() {
         className="relative z-10 w-full max-w-md"
       >
         {/* Card */}
-        <div className="glass-panel rounded-3xl p-8 shadow-2xl">
+        <div className="well border rounded-sm p-8">
           {/* Header */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center">
@@ -139,7 +136,7 @@ export default function AdminLoginPage() {
           </form>
 
           <p className="text-center text-xs text-gray-600 mt-6 font-mono">
-            🔒 Admin access only — portfolio owner
+            Admin access only
           </p>
         </div>
       </motion.div>
