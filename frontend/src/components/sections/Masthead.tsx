@@ -9,7 +9,7 @@ export function Masthead({ data }: { data: SiteData }) {
   const current = experiences.find((e) => !e.end_date || e.end_date.toLowerCase() === "present");
   const months = experiences.reduce((n, e) => n + monthsBetween(e.start_date, e.end_date), 0);
   const products = current?.projects?.filter((p) => p.is_published !== false && (p.live_url || p.links?.length)).length ?? 0;
-  const roles = about?.roles?.split(",").map((r) => r.trim()).slice(0, 3) ?? ["AI Engineer", "ML Engineer"];
+  const roles = about?.roles?.split(",").map((r) => r.trim()).slice(0, 3) ?? ["AI Engineer", "Generative AI", "Python Backend"];
   const photo = getImageUrl(about?.profile_image) ?? "/profile.jpeg";
 
   const readings = [
@@ -25,7 +25,7 @@ export function Masthead({ data }: { data: SiteData }) {
           <p className="status small">Available for work</p>
           <h1 className="h-hero mt-4">{about?.name ?? "Rohan Mane"}</h1>
           <p className="label mt-5">{roles.join(" / ")}</p>
-          <p className="lead mt-4 max-w-[36ch]">{about?.tagline ?? "I build Python backends and LLM features, and run local models on Linux."}</p>
+          <p className="lead mt-4 max-w-[36ch]">{about?.tagline ?? "I build generative AI products: RAG, AI agents and the Python backends that run them."}</p>
           <div className="btns mt-8">
             <a href="#best-project" className="btn btn-solid">See the work</a>
             <a href="#contact" className="btn">Contact me</a>
@@ -40,7 +40,7 @@ export function Masthead({ data }: { data: SiteData }) {
             <Image src={photo} alt={about?.name ?? "Rohan Mane"} fill priority sizes="(min-width: 900px) 448px, 100vw" className="object-cover mix-blend-multiply" />
           </div>
           <figcaption className="label border-t py-3 text-center">
-            {current ? `${current.job_title}, ${about?.location ?? current.location}` : about?.location}
+            {about?.location ?? current?.location}
           </figcaption>
         </figure>
       </div>

@@ -25,10 +25,14 @@ export function withoutClaims(text: string) {
 
 // Exact old strings only, so anything edited in the admin panel shows as written.
 const REWRITES: Record<string, string> = {
+  "Hi, I'm Rohan Mane, an aspiring machine learning engineer and full stack developer with hands-on experience in AI, open source contributions, and Linux. I completed an internship at DIAT-DRDO, where I worked on computer vision and signal processing systems.":
+    "I'm an AI engineer working on generative AI: retrieval-augmented search, AI agents and LLM features inside real products, with Python backends behind them.",
+  "AI Engineer,ML Engineer,Full Stack Developer,Linux Enthusiast,Open Source Contributor":
+    "AI Engineer,Generative AI,Python Backend",
   "Building intelligent systems that make a real impact":
-    "I build Python backends and LLM features for products people use, and run local models on Linux.",
+    "I build generative AI products: RAG, AI agents and the Python backends that run them.",
   "I'm driven by the desire to build intelligent systems and innovative tech solutions. Passionate about open source, AI research, and creating tools that solve real-world problems. Let's connect and build something amazing together!":
-    "I work on open source, AI research and tools for problems I run into myself.",
+    "Outside work I build NyxAI, a voice agent that runs local models on Linux, and DocMind, which answers questions from documents with page citations.",
 };
 
 // Removes emoji and long dashes from any value returned by the API.
@@ -70,6 +74,9 @@ export function duration(months: number) {
   const m = months % 12;
   return [y && `${y} yr`, m && `${m} mo`].filter(Boolean).join(" ");
 }
+
+// Placeholder certificates that an old backend seed inserted. They were never earned.
+export const SEEDED_CERTIFICATES = new Set(["ML-SPEC-2024-DL", "DL-SPEC-2024-DL", "IBM-PY-DS-2023", "LF-LFS101-2023", "FCC-RWD-2022"]);
 
 type Lines = {
   kind: string;

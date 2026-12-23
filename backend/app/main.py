@@ -196,59 +196,6 @@ def seed_database():
         # --- Uploaded Media (Restore DB-persisted uploads to disk & backfill referenced disk files) ---
         sync_media_storage(db)
 
-        # --- Certifications ---
-        from .models.certification import Certification
-        if db.query(Certification).count() == 0:
-            cert_data = [
-                {
-                    "name": "Machine Learning Specialization",
-                    "issuing_organization": "DeepLearning.AI / Coursera",
-                    "issue_date": "2024-03-01",
-                    "credential_id": "ML-SPEC-2024-DL",
-                    "credential_url": "https://coursera.org/verify",
-                    "skills": ["Supervised Learning", "Unsupervised Learning", "Neural Networks", "Python"],
-                    "order_index": 0
-                },
-                {
-                    "name": "Deep Learning Specialization",
-                    "issuing_organization": "DeepLearning.AI / Coursera",
-                    "issue_date": "2024-06-01",
-                    "credential_id": "DL-SPEC-2024-DL",
-                    "credential_url": "https://coursera.org/verify",
-                    "skills": ["CNNs", "RNNs", "LSTM", "Transformers", "TensorFlow"],
-                    "order_index": 1
-                },
-                {
-                    "name": "Python for Data Science and AI",
-                    "issuing_organization": "IBM / Coursera",
-                    "issue_date": "2023-09-01",
-                    "credential_id": "IBM-PY-DS-2023",
-                    "credential_url": "https://coursera.org/verify",
-                    "skills": ["Python", "Pandas", "NumPy", "Matplotlib", "scikit-learn"],
-                    "order_index": 2
-                },
-                {
-                    "name": "Linux Fundamentals (LFS101x)",
-                    "issuing_organization": "The Linux Foundation / edX",
-                    "issue_date": "2023-05-01",
-                    "credential_id": "LF-LFS101-2023",
-                    "credential_url": "https://edx.org/verify",
-                    "skills": ["Linux", "Bash", "System Administration", "Shell Scripting"],
-                    "order_index": 3
-                },
-                {
-                    "name": "Responsive Web Design",
-                    "issuing_organization": "freeCodeCamp",
-                    "issue_date": "2022-11-01",
-                    "credential_id": "FCC-RWD-2022",
-                    "credential_url": "https://freecodecamp.org/certification",
-                    "skills": ["HTML5", "CSS3", "Flexbox", "Grid", "Responsive Design"],
-                    "order_index": 4
-                },
-            ]
-            for c in cert_data:
-                db.add(Certification(**c))
-
         # --- Blogs ---
         from .models.blog import Blog
         if db.query(Blog).count() == 0:

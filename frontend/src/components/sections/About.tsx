@@ -1,7 +1,7 @@
 import { type About as Profile } from "@/lib/api";
 import { realEmail } from "@/lib/content";
 
-const FOCUS = ["LLM and RAG systems", "Computer vision", "Full-stack architecture", "Linux and MLOps"];
+const FOCUS = ["RAG and document search", "AI agents and tool calling", "LLM features in products", "Python backends"];
 
 export function About({ about }: { about: Profile | null }) {
   if (!about) return null;

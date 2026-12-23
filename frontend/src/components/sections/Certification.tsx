@@ -12,7 +12,7 @@ export function Certification({ certifications }: { certifications: Cert[] }) {
             const url = liveUrl(c.credential_url);
             return (
               <li key={c.id} className="grid gap-x-6 py-4 sm:grid-cols-[180px_minmax(0,1fr)_auto]">
-                <p className="label">{formatDate(c.issue_date)}</p>
+                <p className="label">{c.issue_date && formatDate(c.issue_date)}</p>
                 <div>
                   <h3 className="h4">{c.name}</h3>
                   <p className="small">{c.issuing_organization}</p>

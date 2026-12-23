@@ -1,5 +1,5 @@
 import type { About, BlogPost, Certification, Experience, Project, Skill } from "./api";
-import { clean, liveUrl, PROJECT_LINES, withoutClaims, HAS_SCREENSHOTS } from "./content";
+import { clean, liveUrl, PROJECT_LINES, withoutClaims, HAS_SCREENSHOTS, SEEDED_CERTIFICATES } from "./content";
 
 export type SiteData = {
   about: About | null;
@@ -35,6 +35,7 @@ export function present(data: SiteData): SiteData {
     ...clean(data),
     projects: data.projects.filter((p) => p.is_visible !== 0).map(presentProject),
     blogs: clean(data.blogs),
+    certifications: clean(data.certifications).filter((c) => !SEEDED_CERTIFICATES.has(c.credential_id ?? "")),
   };
 }
 

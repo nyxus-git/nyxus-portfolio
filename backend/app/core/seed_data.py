@@ -3,7 +3,7 @@ Seed data and database schema synchronization for Rohan Mane's Portfolio.
 Provides:
 - CANONICAL_PROJECTS: The 7 production GenAI projects with full metadata, local static image paths, and architecture blueprints.
 - ensure_database_schema: Auto-migrates database tables to ensure all new columns exist (PostgreSQL and SQLite).
-- sync_canonical_projects: Automatically inserts / updates the projects in the database.
+- sync_canonical_projects: Adds missing projects; never changes existing ones.
 """
 
 from typing import List, Dict, Any
@@ -340,73 +340,22 @@ def ensure_database_schema(engine):
 
 def sync_canonical_projects(db: Session):
     """
-    Ensures the 7 flagship GenAI projects are always present and up-to-date.
-
-    Safe rules:
-    - Text fields (title, description, tech_stack, features, architecture…) are
-      always kept in sync with CANONICAL_PROJECTS so editorial fixes propagate.
-    - image_url and screenshots are only written if the stored value is still
-      the default local path (/images/projects/…).  This means any custom
-      URL you've uploaded via the admin panel is NEVER overwritten on deploy.
+    Adds any missing canonical project. Never updates or deletes existing rows.
     """
-    # Fields that are always synced (content/metadata)
-    ALWAYS_SYNC = {
-        "title", "slug", "tagline", "description", "long_description",
-        "features", "architecture", "tech_stack",
-        "github_url", "live_url", "featured", "order_index",
-    }
-    # Image fields — only overwrite if the stored value is still the local default
-    IMAGE_FIELDS = {"image_url", "screenshots"}
-
-    def _is_default_local(value) -> bool:
-        """Returns True if the value is unset, a default local static path, or legacy cloudinary."""
-        if value is None:
-            return True
-        if isinstance(value, str):
-            return value.startswith("/images/projects/") or "cloudinary" in value
-        if isinstance(value, list):
-            if len(value) == 0:
-                return False
-            return all(
-                (v is None or (isinstance(v, str) and (v.startswith("/images/projects/") or "cloudinary" in v)))
-                for v in value
-            )
-        return False
-
     try:
-        # Remove legacy demo placeholder projects that have no slug
-        legacy_titles = [
-            "Sentiment Analysis Web App",
-            "Image Classifier with CNN",
-            "Stock Price Predictor (LSTM)",
-            "Face Detection & Recognition System",
-            "ML Playground — Interactive Learning Platform",
-            "Portfolio Website (This Site!)",
-        ]
-        for lt in legacy_titles:
-            db.query(Project).filter(Project.title == lt, Project.slug == None).delete(synchronize_session=False)
-
-        # Upsert canonical projects
+        added = 0
         for p_data in CANONICAL_PROJECTS:
             existing = db.query(Project).filter(
                 (Project.slug == p_data["slug"]) | (Project.title == p_data["title"])
             ).first()
 
+            # Existing rows belong to the admin panel and are never changed here.
             if not existing:
                 db.add(Project(**p_data))
-            else:
-                for key, value in p_data.items():
-                    if key in ALWAYS_SYNC:
-                        setattr(existing, key, value)
-                    elif key in IMAGE_FIELDS:
-                        current = getattr(existing, key, None)
-                        if _is_default_local(current):
-                            # Still the default — safe to update from canonical
-                            setattr(existing, key, value)
-                        # else: custom uploaded URL is set — leave it alone
+                added += 1
 
         db.commit()
-        print(f"Synced {len(CANONICAL_PROJECTS)} canonical projects successfully.")
+        print(f"Added {added} missing projects.")
     except Exception as e:
         db.rollback()
         print(f"Error syncing canonical projects: {e}")
@@ -419,7 +368,7 @@ CANONICAL_EXPERIENCES: List[Dict[str, Any]] = [
         "company_url": "https://samprolicense.com",
         "role_type": "Full-Time",
         "location": "Wakad, Pune",
-        "start_date": "Dec 2024",
+        "start_date": "Dec 2025",
         "end_date": "Present",
         "description": "Worked on multiple production-grade AI, enterprise software, and EdTech applications, focusing on Python backend development, Generative AI integrations, REST API development, application development, cloud infrastructure, DevOps, CI/CD pipelines, and production deployment. Responsibilities included developing backend functionality, integrating third-party services, managing cloud environments, implementing application monitoring, handling application releases, and maintaining production applications.",
         "highlights": [
@@ -646,24 +595,10 @@ CANONICAL_EXPERIENCES: List[Dict[str, Any]] = [
 
 def sync_canonical_experiences(db: Session):
     """
-    Ensures work experiences are up to date with rich project and impact dossiers.
+    Adds any missing canonical experience. Never updates or deletes existing rows.
     """
     try:
-        # Check if legacy experiences exist (e.g. Freelance Web Developer) and clean up
-        legacy_titles = ["Freelance Web Developer", "Open Source Contributor"]
-        for lt in legacy_titles:
-            db.query(Experience).filter(Experience.job_title == lt).delete(synchronize_session=False)
-
-        # Clean up any duplicate SAMPRO records
-        sampro_rows = db.query(Experience).filter(
-            (Experience.company_name.ilike("%sampro%")) |
-            (Experience.job_title.ilike("%ML Engineer%"))
-        ).all()
-        if len(sampro_rows) > 1:
-            for extra in sampro_rows[1:]:
-                db.delete(extra)
-            db.commit()
-
+        added = 0
         for exp_data in CANONICAL_EXPERIENCES:
             if "sampro" in exp_data["company_name"].lower():
                 existing = db.query(Experience).filter(
@@ -680,14 +615,13 @@ def sync_canonical_experiences(db: Session):
                     Experience.company_name == exp_data["company_name"]
                 ).first()
 
+            # Existing rows belong to the admin panel and are never changed here.
             if not existing:
                 db.add(Experience(**exp_data))
-            else:
-                for key, value in exp_data.items():
-                    setattr(existing, key, value)
+                added += 1
 
         db.commit()
-        print(f"Synced {len(CANONICAL_EXPERIENCES)} canonical experiences successfully.")
+        print(f"Added {added} missing experiences.")
     except Exception as e:
         db.rollback()
         print(f"Error syncing canonical experiences: {e}")
